@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disagreement Analyzer Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --c1: #7C3AED;
+    --c2: #06B6D4;
+    --c3: #F59E0B;
+    --c4: #10B981;
+    --c5: #EF4444;
+    --bg: #09090F;
+    --panel: #12121C;
+    --panel2: #1A1A28;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --txt: #E8E8F0;
+    --muted: rgba(232,232,240,0.5);
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--c1), var(--c2), var(--c4));
+    width: 0%;
+    z-index: 100;
+    transition: width 0.3s ease;
+  }
+
+  /* ─── CANVAS STARS ─── */
+  #starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ─── NAV SIDEBAR ─── */
+  #side-nav {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .nav-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+  .nav-dot:hover { transform: scale(1.4); }
+  .nav-dot.active {
+    background: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 12px rgba(255,255,255,0.6);
+  }
+  .nav-dot::after {
+    content: attr(data-label);
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--panel2);
+    color: var(--txt);
+    font-family: var(--sans);
+    font-size: 11px;
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .nav-dot:hover::after { opacity: 1; }
+
+  /* ─── SCROLL CONTAINER ─── */
+  #scroller {
+    height: 100vh;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    position: relative;
+    z-index: 10;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.1) transparent;
+  }
+  #scroller::-webkit-scrollbar { width: 4px; }
+  #scroller::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  /* ─── SLIDES ─── */
+  .slide {
+    height: 100vh;
+    min-height: 600px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 48px 80px 48px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Subtle grid overlay on each slide */
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* ─── HERO SLIDE ─── */
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--c2);
+    text-transform: uppercase;
+    margin-bottom: 22px;
+    opacity: 0.85;
+  }
+
+  .hero-title {
+    font-size: clamp(32px, 5.5vw, 58px);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.12;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #ffffff 35%, #a78bfa 75%, var(--c2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 440px;
+    line-height: 1.75;
+    margin-bottom: 38px;
+  }
+
+  .chip-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 42px;
+  }
+
+  .chip {
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid;
+    letter-spacing: 0.3px;
+    transition: transform 0.25s, box-shadow 0.25s;
+    cursor: default;
+  }
+  .chip:hover { transform: translateY(-3px); }
+  .chip-green { color: #10B981; border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.08); }
+  .chip-amber { color: #F59E0B; border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.08); }
+  .chip-purple { color: #a78bfa; border-color: rgba(167,139,250,0.5); background: rgba(167,139,250,0.08); }
+
+  .cta-btn {
+    padding: 13px 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--c1), #4338CA);
+    color: #fff;
+    border: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: transform 0.25s, box-shadow 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(124,58,237,0.45); }
+  .cta-btn:hover::after { opacity: 1; }
+  .cta-btn:active { transform: scale(0.97); }
+
+  /* ─── SCROLL HINT ─── */
+  .scroll-hint {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    opacity: 0.4;
+    animation: hint-bounce 2.2s ease-in-out infinite;
+  }
+  .scroll-hint span { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; }
+  .hint-chevron {
+    width: 14px; height: 14px;
+    border-right: 1.5px solid #fff;
+    border-bottom: 1.5px solid #fff;
+    transform: rotate(45deg);
+  }
+  @keyframes hint-bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-8px); }
+  }
+
+  /* ─── STEP SLIDES COMMON ─── */
+  .step-trail {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 26px;
+  }
+  .trail-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border2);
+    transition: all 0.4s;
+  }
+  .trail-dot.done { background: var(--c2); }
+  .trail-dot.active { background: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.6); }
+  .trail-line {
+    width: 30px; height: 1px;
+    background: var(--border2);
+    transition: all 0.4s;
+  }
+  .trail-line.done { background: var(--c2); }
+
+  .step-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .step-title {
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 700;
+    margin-bottom: 10px;
+    line-height: 1.15;
+  }
+
+  .step-desc {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.75;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+
+  /* ─── CARDS ─── */
+  .card-grid {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    min-width: 140px;
+    flex: 1;
+    cursor: pointer;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: var(--card-color, var(--c1));
+  }
+  .card:hover {
+    transform: translateY(-7px) scale(1.02);
+    border-color: var(--card-color, var(--c1));
+    box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+  }
+  .card:hover::before { opacity: 0.08; }
+  .card-icon { font-size: 24px; margin-bottom: 12px; position: relative; }
+  .card-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+    color: var(--txt);
+    position: relative;
+  }
+  .card-body {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.65;
+    position: relative;
+  }
+
+  /* ─── FORMULA BOX ─── */
+  .formula-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 28px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 2;
+    text-align: center;
+    max-width: 520px;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .formula-box .hi { color: var(--c2); }
+  .formula-box .em { color: var(--c3); font-style: normal; }
+
+  /* ─── OVERLAP DEMO ─── */
+  .overlap-demo {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  .feat-section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 9px;
+  }
+
+  .feat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  .feat-tag {
+    padding: 5px 13px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s;
+    border: 1.5px solid transparent;
+    user-select: none;
+  }
+  .feat-tag:hover { transform: scale(1.06); }
+  .feat-tag.lime { background: rgba(16,185,129,0.1); color: #10B981; border-color: rgba(16,185,129,0.4); }
+  .feat-tag.shap { background: rgba(245,158,11,0.1); color: #F59E0B; border-color: rgba(245,158,11,0.4); }
+  .feat-tag.both { background: rgba(6,182,212,0.1); color: var(--c2); border-color: rgba(6,182,212,0.5); }
+
+  .overlap-bar-wrap { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .overlap-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .overlap-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c2), var(--c1));
+    border-radius: 4px;
+    width: 0%;
+    transition: width 1s ease;
+  }
+  .overlap-pct {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--c2);
+    min-width: 42px;
+    text-align: right;
+  }
+
+  /* ─── RANK CORRELATION TABLE ─── */
+  .corr-table {
+    width: 100%;
+    max-width: 520px;
+    border-collapse: collapse;
+    margin-bottom: 4px;
+  }
+  .corr-table th {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .corr-table td {
+    font-size: 13px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .corr-table tr:hover td { background: rgba(255,255,255,0.025); }
+  .rank-val { font-family: var(--mono); color: var(--c2); }
+  .d2-pos { color: var(--c3); font-family: var(--mono); }
+  .d2-zero { color: var(--c4); font-family: var(--mono); }
+
+  /* ─── COSINE DEMO ─── */
+  .vec-demo {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    max-width: 560px;
+    width: 100%;
+  }
+  .vec-cols { display: flex; gap: 24px; margin-bottom: 18px; }
+  .vec-col { flex: 1; }
+  .vec-label { font-size: 11px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+  .vec-content { font-family: var(--mono); font-size: 12px; line-height: 2; color: var(--txt); }
+  .vec-divider { border: none; border-top: 1px solid var(--border); margin-bottom: 14px; }
+
+  /* ─── SCORE RING ─── */
+  .score-ring-wrap { position: relative; width: 130px; height: 130px; margin: 0 auto 26px; }
+  .score-ring-wrap svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+  .score-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .score-val { font-family: var(--mono); font-size: 28px; font-weight: 700; }
+  .score-lbl { font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+  /* ─── METRICS ROW ─── */
+  .metrics-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 540px;
+  }
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 20px;
+    flex: 1;
+    min-width: 110px;
+    text-align: center;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .metric-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+  .metric-num { font-family: var(--mono); font-size: 22px; font-weight: 700; margin-bottom: 5px; }
+  .metric-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ─── ANIMATED ENTRANCE ─── */
+  .slide > * { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .slide.visible > * { opacity: 1; transform: translateY(0); }
+  .slide.visible > *:nth-child(1) { transition-delay: 0.05s; }
+  .slide.visible > *:nth-child(2) { transition-delay: 0.15s; }
+  .slide.visible > *:nth-child(3) { transition-delay: 0.25s; }
+  .slide.visible > *:nth-child(4) { transition-delay: 0.35s; }
+  .slide.visible > *:nth-child(5) { transition-delay: 0.45s; }
+  .slide.visible > *:nth-child(6) { transition-delay: 0.55s; }
+  .slide.visible > *:nth-child(7) { transition-delay: 0.65s; }
+
+  /* ─── GLOW ACCENTS ─── */
+  .glow-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .slide { padding: 36px 24px 36px 24px; }
+    #side-nav { right: 10px; }
+    .vec-cols { flex-direction: column; gap: 12px; }
+    .card-grid { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<div id="progress-bar"></div>
+
+<nav id="side-nav"></nav>
+
+<div id="scroller">
+
+  <!-- ══════════════════════════════════════
+       SLIDE 0 · HERO
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-0">
+    <div class="glow-blob" style="width:400px;height:400px;background:var(--c1);top:-80px;left:-80px;"></div>
+    <div class="glow-blob" style="width:300px;height:300px;background:var(--c2);bottom:-60px;right:60px;"></div>
+
+    <p class="hero-eyebrow">XAI Research · Core Novelty</p>
+    <h1 class="hero-title">Disagreement<br>Analyzer Roadmap</h1>
+    <p class="hero-sub">A systematic 5-step framework for measuring how much LIME and SHAP disagree — and why it matters for trustworthy AI explanations.</p>
+    <div class="chip-row">
+      <span class="chip chip-green">LIME</span>
+      <span class="chip chip-amber">SHAP</span>
+      <span class="chip chip-purple">XAI · Explainability</span>
+    </div>
+    <button class="cta-btn" onclick="goTo(1)">Begin Walkthrough &rarr;</button>
+    <div class="scroll-hint">
+      <div class="hint-chevron"></div>
+      <span>Scroll</span>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SLIDE 1 · STEP 1: GENERATE
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-1">
+    <div class="glow-blob" style="width:350px;height:350px;background:var(--c4);top:-60px;right:20px;opacity:0.1;"></div>
+
+    <div class="step-trail" id="trail-1"></div>
+    <p class="step-eyebrow">Step 01 / 05</p>
+    <h2 class="step-title" style="color:#10B981">Generate Explanations</h2>
+    <p class="step-desc">Run the black-box model through two distinct explainability frameworks. Each produces a ranked list of features with attributed importance scores.</p>
+    <div class="card-grid">
+      <div class="card" style="--card-color:#10B981" onclick="this.style.transform='scale(0.96)';setTimeout(()=>this.style.transform='',180)">
+        <div class="card-icon">🟩</div>
+        <div class="card-name">LIME</div>
+        <div class="card-body">Locally approximates the model via perturbed neighbourhood sampling around each instance.</div>
+      </div>
+      <div class="card" style="--card-color:#F59E0B" onclick="this.style.transform='scale(0.96)';setTimeout(()=>this.style.transform='',180)">
+        <div class="card-icon">🟧</div>
+        <div class="card-name">SHAP</div>
+        <div class="card-body">Uses Shapley values from cooperative game theory to fairly attribute contributions per feature.</div>
+      </div>
+      <div class="card" style="--card-color:#7C3AED" onclick="this.style.transform='scale(0.96)';setTimeout(()=>this.style.transform='',180)">
+        <div class="card-icon">⚡</div>
+        <div class="card-name">Both run</div>
+        <div class="card-body">Same instance, same model — two different explanations. This divergence is where disagreement originates.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SLIDE 2 · STEP 2: FEATURE OVERLAP
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-2">
+    <div class="glow-blob" style="width:320px;height:320px;background:var(--c2);bottom:-40px;left:10px;opacity:0.09;"></div>
+
+    <div class="step-trail" id="trail-2"></div>
+    <p class="step-eyebrow">Step 02 / 05</p>
+    <h2 class="step-title" style="color:var(--c2)">Feature Overlap</h2>
+    <p class="step-desc">Which top-K features do both methods agree on? Click any feature to toggle inclusion and watch the overlap score update live.</p>
+
+    <div class="overlap-demo" id="overlap-demo">
+      <p class="feat-section-label">LIME top features</p>
+      <div class="feat-row" id="lime-feats"></div>
+      <p class="feat-section-label">SHAP top features</p>
+      <div class="feat-row" id="shap-feats"></div>
+      <p class="feat-section-label">Shared intersection</p>
+      <div class="feat-row" id="both-feats"></div>
+      <div class="overlap-bar-wrap">
+        <span style="font-size:11px;color:var(--muted);">Overlap score</span>
+        <div class="overlap-track"><div class="overlap-fill" id="overlap-fill"></div></div>
+        <span class="overlap-pct" id="overlap-pct">0%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SLIDE 3 · STEP 3: RANK CORRELATION
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-3">
+    <div class="glow-blob" style="width:360px;height:360px;background:var(--c3);top:-80px;right:-40px;opacity:0.09;"></div>
+
+    <div class="step-trail" id="trail-3"></div>
+    <p class="step-eyebrow">Step 03 / 05</p>
+    <h2 class="step-title" style="color:var(--c3)">Rank Correlation</h2>
+    <p class="step-desc">Assign ordinal ranks to shared features by importance weight. Spearman's ρ captures how similarly both methods order them.</p>
+
+    <table class="corr-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>LIME rank</th>
+          <th>SHAP rank</th>
+          <th>d²</th>
+        </tr>
+      </thead>
+      <tbody id="corr-body"></tbody>
+    </table>
+
+    <div class="formula-box">
+      ρ = 1 &minus; <span class="hi">6&Sigma;d²</span> / <em class="em">n(n²&minus;1)</em>
+      &nbsp;&nbsp;=&nbsp;&nbsp;
+      <span class="hi" id="rho-val" style="color:var(--c3)">computing…</span>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SLIDE 4 · STEP 4: COSINE SIMILARITY
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-4">
+    <div class="glow-blob" style="width:380px;height:380px;background:var(--c1);bottom:-60px;left:-30px;opacity:0.1;"></div>
+
+    <div class="step-trail" id="trail-4"></div>
+    <p class="step-eyebrow">Step 04 / 05</p>
+    <h2 class="step-title" style="color:var(--c1)">Cosine Similarity</h2>
+    <p class="step-desc">Represent each explanation as an importance vector in feature space. Cosine similarity measures their angular agreement.</p>
+
+    <div class="vec-demo">
+      <div class="vec-cols">
+        <div class="vec-col">
+          <p class="vec-label" style="color:#10B981">LIME vector</p>
+          <div class="vec-content" id="lime-vec"></div>
+        </div>
+        <div class="vec-col">
+          <p class="vec-label" style="color:#F59E0B">SHAP vector</p>
+          <div class="vec-content" id="shap-vec"></div>
+        </div>
+      </div>
+      <hr class="vec-divider">
+      <p class="feat-section-label" style="margin-bottom:8px;">Cosine similarity</p>
+      <div class="overlap-bar-wrap">
+        <div class="overlap-track" style="height:10px;">
+          <div class="overlap-fill" id="cos-fill" style="background:linear-gradient(90deg,var(--c1),#a78bfa);"></div>
+        </div>
+        <span style="font-family:var(--mono);font-size:15px;color:var(--c1);min-width:54px;text-align:right;" id="cos-val">—</span>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      cos(&theta;) = <span class="hi">LIME &middot; SHAP</span> / <em class="em">‖LIME‖ &times; ‖SHAP‖</em>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SLIDE 5 · STEP 5: FINAL SCORE
+  ══════════════════════════════════════ -->
+  <section class="slide" id="slide-5">
+    <div class="glow-blob" style="width:300px;height:300px;background:var(--c5);top:-40px;left:50%;transform:translateX(-50%);opacity:0.1;"></div>
+
+    <div class="step-trail" id="trail-5"></div>
+    <p class="step-eyebrow">Step 05 / 05</p>
+    <h2 class="step-title" style="color:var(--c5)">Final Disagreement Score</h2>
+    <p class="step-desc">Combine all three metrics into a unified disagreement index. Higher D &rarr; less agreement between LIME and SHAP.</p>
+
+    <div class="score-ring-wrap">
+      <svg viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="score-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#10B981"/>
+            <stop offset="50%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#EF4444"/>
+          </linearGradient>
+        </defs>
+        <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="11"/>
+        <circle cx="65" cy="65" r="54" fill="none" stroke="url(#score-grad)" stroke-width="11"
+          stroke-linecap="round" id="score-arc"
+          stroke-dasharray="339.3" stroke-dashoffset="339.3"
+          style="transition: stroke-dashoffset 1.6s cubic-bezier(0.23,1,0.32,1)"/>
+      </svg>
+      <div class="score-center">
+        <span class="score-val" id="score-val">—</span>
+        <span class="score-lbl">Disagree</span>
+      </div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-num" style="color:var(--c2);" id="m-overlap">—</div>
+        <div class="metric-lbl">Overlap</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:var(--c3);" id="m-rho">—</div>
+        <div class="metric-lbl">Spearman ρ</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num" style="color:var(--c1);" id="m-cos">—</div>
+        <div class="metric-lbl">Cosine</div>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      D = 1 &minus; <span class="hi">(overlap + &rho; + cos&theta;)</span> / <em class="em">3</em>
+      &nbsp;=&nbsp;
+      <span style="color:var(--c5);" id="score-formula-val">computing…</span>
+    </div>
+  </section>
+
+</div><!-- /scroller -->
+
+<script>
+/* ══════════════════════════════════════════════════
+   CONSTANTS & STATE
+══════════════════════════════════════════════════ */
+const TOTAL = 6;
+const SLIDE_LABELS = ['Intro', 'Generate', 'Overlap', 'Rank', 'Cosine', 'Score'];
+let currentSlide = 0;
+const activated = {};
+
+/* ══════════════════════════════════════════════════
+   STARFIELD
+══════════════════════════════════════════════════ */
+(function initStars() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+
+  function draw() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < 220; i++) {
+      const x = Math.random() * canvas.width;
+      const y = Math.random() * canvas.height;
+      const r = Math.random() * 1.3 + 0.2;
+      const a = Math.random() * 0.7 + 0.15;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.fill();
+    }
+  }
+
+  draw();
+  window.addEventListener('resize', draw);
+})();
+
+/* ══════════════════════════════════════════════════
+   SIDE NAV
+══════════════════════════════════════════════════ */
+const nav = document.getElementById('side-nav');
+for (let i = 0; i < TOTAL; i++) {
+  const dot = document.createElement('div');
+  dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+  dot.dataset.label = SLIDE_LABELS[i];
+  dot.addEventListener('click', () => goTo(i));
+  nav.appendChild(dot);
+}
+
+function updateNav(idx) {
+  document.querySelectorAll('.nav-dot').forEach((d, i) =>
+    d.classList.toggle('active', i === idx)
+  );
+}
+
+/* ══════════════════════════════════════════════════
+   SCROLL LOGIC
+══════════════════════════════════════════════════ */
+const scroller = document.getElementById('scroller');
+
+scroller.addEventListener('scroll', () => {
+  const idx = Math.round(scroller.scrollTop / window.innerHeight);
+  const progress = (idx / (TOTAL - 1)) * 100;
+  document.getElementById('progress-bar').style.width = progress + '%';
+  updateNav(idx);
+
+  if (idx !== currentSlide) {
+    currentSlide = idx;
+    onSlide(idx);
+  }
+
+  // Entrance animation on visible slides
+  document.querySelectorAll('.slide').forEach((slide, i) => {
+    const rect = slide.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.85) {
+      slide.classList.add('visible');
+    }
+  });
+}, { passive: true });
+
+function goTo(i) {
+  scroller.scrollTo({ top: i * window.innerHeight, behavior: 'smooth' });
+}
+
+// Trigger first slide
+setTimeout(() => {
+  document.getElementById('slide-0').classList.add('visible');
+  onSlide(0);
+}, 80);
+
+/* ══════════════════════════════════════════════════
+   STEP TRAIL BUILDER
+══════════════════════════════════════════════════ */
+function buildTrail(slideNum, stepNum) {
+  const el = document.getElementById('trail-' + slideNum);
+  if (!el) return;
+  el.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'trail-dot' + (i < stepNum ? ' done' : i === stepNum ? ' active' : '');
+    el.appendChild(dot);
+    if (i < 5) {
+      const line = document.createElement('div');
+      line.className = 'trail-line' + (i < stepNum ? ' done' : '');
+      el.appendChild(line);
+    }
+  }
+}
+for (let i = 1; i <= 5; i++) buildTrail(i, i);
+
+/* ══════════════════════════════════════════════════
+   SLIDE ACTIVATION ROUTER
+══════════════════════════════════════════════════ */
+function onSlide(i) {
+  if (activated[i]) return;
+  activated[i] = true;
+  if (i === 2) initOverlap();
+  if (i === 3) initRankCorr();
+  if (i === 4) initCosine();
+  if (i === 5) initFinalScore();
+}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 2 · FEATURE OVERLAP (interactive)
+══════════════════════════════════════════════════ */
+function initOverlap() {
+  const allLime = ['age', 'income', 'edu_level', 'work_hrs', 'capital_gain'];
+  const allShap = ['income', 'capital_gain', 'age', 'relationship', 'occupation'];
+
+  const state = {
+    lime: [...allLime],
+    shap: [...allShap]
+  };
+
+  function render() {
+    const inter = state.lime.filter(f => state.shap.includes(f));
+    const total = new Set([...state.lime, ...state.shap]).size;
+    const pct = total > 0 ? Math.round((inter.length / Math.max(state.lime.length, state.shap.length)) * 100) : 0;
+
+    ['lime-feats', 'shap-feats', 'both-feats'].forEach(id =>
+      document.getElementById(id).innerHTML = ''
+    );
+
+    function makeTag(f, cls, readonly = false) {
+      const tag = document.createElement('div');
+      tag.className = 'feat-tag ' + cls;
+      tag.textContent = f;
+      if (!readonly) {
+        tag.title = 'Click to toggle';
+        tag.addEventListener('click', () => {
+          if (cls === 'lime' || cls === 'both') {
+            const idx = state.lime.indexOf(f);
+            if (idx > -1) state.lime.splice(idx, 1);
+            else state.lime.push(f);
+          }
+          if (cls === 'shap' || cls === 'both') {
+            const idx = state.shap.indexOf(f);
+            if (idx > -1) state.shap.splice(idx, 1);
+            else state.shap.push(f);
+          }
+          render();
+        });
+      }
+      return tag;
+    }
+
+    const limeCont = document.getElementById('lime-feats');
+    const shapCont = document.getElementById('shap-feats');
+    const bothCont = document.getElementById('both-feats');
+
+    state.lime.forEach(f => limeCont.appendChild(makeTag(f, inter.includes(f) ? 'both' : 'lime')));
+    state.shap.forEach(f => shapCont.appendChild(makeTag(f, inter.includes(f) ? 'both' : 'shap')));
+
+    if (inter.length === 0) {
+      const empty = document.createElement('span');
+      empty.style.cssText = 'font-size:12px;color:var(--muted);font-style:italic;';
+      empty.textContent = 'No shared features';
+      bothCont.appendChild(empty);
+    } else {
+      inter.forEach(f => bothCont.appendChild(makeTag(f, 'both', true)));
+    }
+
+    requestAnimationFrame(() => {
+      document.getElementById('overlap-fill').style.width = pct + '%';
+      document.getElementById('overlap-pct').textContent = pct + '%';
+    });
+  }
+
+  render();
+}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 3 · RANK CORRELATION
+══════════════════════════════════════════════════ */
+function initRankCorr() {
+  const data = [
+    { feat: 'income',       lr: 1, sr: 2 },
+    { feat: 'capital_gain', lr: 2, sr: 1 },
+    { feat: 'age',          lr: 3, sr: 3 },
+    { feat: 'edu_level',    lr: 4, sr: 5 },
+    { feat: 'work_hrs',     lr: 5, sr: 4 },
+  ];
+
+  const body = document.getElementById('corr-body');
+  body.innerHTML = '';
+
+  let sumD2 = 0;
+  data.forEach(({ feat, lr, sr }, i) => {
+    const d = lr - sr;
+    const d2 = d * d;
+    sumD2 += d2;
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${feat}</td>
+      <td class="rank-val">#${lr}</td>
+      <td class="rank-val">#${sr}</td>
+      <td class="${d2 > 0 ? 'd2-pos' : 'd2-zero'}">${d2}</td>
+    `;
+    row.style.opacity = '0';
+    body.appendChild(row);
+    setTimeout(() => {
+      row.style.transition = 'opacity 0.5s ease';
+      row.style.opacity = '1';
+    }, i * 200 + 300);
+  });
+
+  const n = data.length;
+  const rho = 1 - (6 * sumD2) / (n * (n * n - 1));
+  setTimeout(() => {
+    document.getElementById('rho-val').textContent = rho.toFixed(4);
+  }, data.length * 200 + 600);
+}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 4 · COSINE SIMILARITY
+══════════════════════════════════════════════════ */
+function initCosine() {
+  const feats = ['income', 'capital_gain', 'age', 'edu_level', 'occupation'];
+  const L = [0.45, 0.32, 0.18, 0.05, 0.00];
+  const S = [0.38, 0.40, 0.15, 0.00, 0.07];
+
+  let lStr = '', sStr = '';
+  feats.forEach((f, i) => {
+    lStr += `[${L[i].toFixed(2)}] ${f}\n`;
+    sStr += `[${S[i].toFixed(2)}] ${f}\n`;
+  });
+  document.getElementById('lime-vec').textContent = lStr.trim();
+  document.getElementById('shap-vec').textContent = sStr.trim();
+
+  const dot = L.reduce((acc, v, i) => acc + v * S[i], 0);
+  const magL = Math.sqrt(L.reduce((acc, v) => acc + v * v, 0));
+  const magS = Math.sqrt(S.reduce((acc, v) => acc + v * v, 0));
+  const cos = dot / (magL * magS);
+
+  setTimeout(() => {
+    document.getElementById('cos-fill').style.width = (cos * 100) + '%';
+    document.getElementById('cos-val').textContent = cos.toFixed(4);
+  }, 400);
+}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 5 · FINAL DISAGREEMENT SCORE
+══════════════════════════════════════════════════ */
+function initFinalScore() {
+  const overlap = 0.60;
+  const rho = 0.667;
+  const cos = 0.9219;
+  const D = 1 - ((overlap + rho + cos) / 3);
+
+  setTimeout(() => {
+    document.getElementById('m-overlap').textContent = (overlap * 100).toFixed(0) + '%';
+    document.getElementById('m-rho').textContent = rho.toFixed(3);
+    document.getElementById('m-cos').textContent = cos.toFixed(4);
+    document.getElementById('score-val').textContent = D.toFixed(3);
+    document.getElementById('score-formula-val').textContent = D.toFixed(3);
+
+    // Animate ring
+    const arc = document.getElementById('score-arc');
+    const circumference = 339.3;
+    arc.style.strokeDashoffset = circumference * (1 - D);
+  }, 350);
+}
+</script>
+</body>
+</html>
